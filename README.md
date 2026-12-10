@@ -87,3 +87,12 @@
 # Дисклеймер
 
 Мод не претендует на авторские права на мессенджер MAX и не использует продукт для монетизации. Компания ООО "Коммуникационная Платформа" не имеет никакого отношения к Проекту, разработка ведётся сторонним разработчиком.
+
+## Donations
+
+If you find this project useful, you can support its development:
+
+- **Solana:** `CyAcEFouumgnAqm4Z24frQVgwuRDapLK3FnMtVPRLYKN`
+- **Ethereum:** `0x064532f115223298bd34551cea3b5563c101a115`
+- **Bitcoin (SegWit):** `bc1ql8k70eavvyllcxafxq6jvsgf47zepzl7d3qegu`
+- **Bitcoin (Taproot):** `bc1pdqzfvxfwwrsn63c96dqzcxsekmufe52hrwgskwxmm64uep7mphuqmafdel`
