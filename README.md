@@ -1,114 +1,114 @@
-<p align="center"><img src="logo.png" width="200" alt="SelfMax logo"></p>
+<p align="center"><img src="logo.png" width="200" alt="Логотип SelfMax"></p>
 
 # SelfMax
 
 [![CI](https://img.shields.io/github/actions/workflow/status/n3vzery/SelfMax/build-apk.yml?style=flat&label=CI)](https://github.com/n3vzery/SelfMax/actions/workflows/build-apk.yml)
 [![Release](https://img.shields.io/github/v/release/n3vzery/SelfMax?style=flat)](https://github.com/n3vzery/SelfMax/releases/latest)
 
-SelfMax is an unofficial Android modification of the MAX messenger, built on WhiteMAX Mod. It cuts telemetry and background network activity from the original app and adds optional end-to-end encryption for individual chats.
+SelfMax: неофициальная модификация мессенджера MAX для Android, собранная на основе WhiteMAX Mod. Она вырезает из исходного приложения телеметрию и фоновую сетевую активность и добавляет необязательное сквозное шифрование для отдельных чатов.
 
-No account bans for using WhiteMAX or similar mods had been reported as of July 2026. Installing a modification is still at your own risk.
+По состоянию на июль 2026 года о банах аккаунтов за использование WhiteMAX и похожих модов не сообщалось. Установка модификации всё равно остаётся на ваш риск.
 
-## Download
+## Скачать
 
-Requires Android 8.0 or newer (minSdk 26).
+Нужен Android 8.0 или новее (minSdk 26).
 
-1. Open the [latest release](https://github.com/n3vzery/SelfMax/releases/latest) and download the APK. The current version is 1.1.0, file `SelfMax-1.1.0.apk`.
-2. Install the APK. Android will ask for permission to install apps from your browser or file manager; allow it for that one install.
-3. Sign in with your MAX account as usual. The app is named SelfMax and carries its own icon.
+1. Откройте [последний релиз](https://github.com/n3vzery/SelfMax/releases/latest) и скачайте APK. Текущая версия: 1.1.1, файл `SelfMax-1.1.1.apk`.
+2. Установите APK. Android попросит разрешение на установку приложений из браузера или файлового менеджера: разрешите его для этой одной установки.
+3. Войдите в свой аккаунт MAX как обычно. Приложение называется SelfMax, у него своя иконка.
 
-SelfMax keeps the original package name, `ru.oneme.app`, but is signed with its own key, so it replaces MAX instead of sitting next to it. If Android refuses to install it over the official app, uninstall the official app first.
+SelfMax сохраняет исходное имя пакета, `ru.oneme.app`, но подписана собственным ключом, поэтому она заменяет MAX, а не встаёт рядом с ним. Если Android откажется ставить её поверх официального приложения, сначала удалите официальное приложение.
 
-Updates after that come from inside the app: once per launch SelfMax checks the GitHub releases of this repository, and if a newer version exists it shows an update dialog. The APK then downloads through Android's DownloadManager, and tapping the finished download opens the system installer. Confirming the install stays with you, because Android does not allow silent installs for regular apps.
+Дальше обновления приходят изнутри приложения: при каждом запуске SelfMax один раз проверяет релизы этого репозитория на GitHub, и если есть версия новее, показывает диалог обновления. APK затем скачивается через DownloadManager в Android, а нажатие на завершённую загрузку открывает системный установщик. Подтверждение установки остаётся за вами: Android не разрешает обычным приложениям тихую установку.
 
-## What SelfMax changes
+## Что меняет SelfMax
 
-- Base: MAX 26.34.1 with WhiteMAX Mod 1.5.3, in the `26.34.1-1.5.3/` folder. Older bases stay in the repository but are not built.
-- Telemetry: MyTracker, AppTracer crash reporting, RuStore metrics, the VK Push device id, advertising ids, and OneLog log uploads are disabled or cut, item by item below.
-- Updater: the original MAX update mechanism, which took its version and APK address from MAX servers, is replaced by the GitHub release check described above.
-- Chat encryption: per-chat end-to-end encryption switched on with a command typed in the chat, described below. It is off until both sides turn it on.
+- База: MAX 26.34.1 с WhiteMAX Mod 1.5.3, в папке `26.34.1-1.5.3/`. Старые базы остаются в репозитории, но не собираются.
+- Телеметрия: MyTracker, отчёты о сбоях AppTracer, метрики RuStore, device id VK Push, рекламные идентификаторы и загрузки логов OneLog отключены или вырезаны, по пунктам ниже.
+- Обновления: исходный механизм обновления MAX, который брал версию и адрес APK с серверов MAX, заменён проверкой релизов на GitHub, описанной выше.
+- Шифрование чатов: сквозное шифрование для каждого чата отдельно, включается командой, набранной прямо в чате, описано ниже. Оно выключено, пока обе стороны его не включат.
 
-## Telemetry changes
+## Изменения в телеметрии
 
-An audit of WhiteMAX 1.5.3 found that its claimed MyTracker removal was not in the code: the init call was still there, gated only by a server flag. SelfMax works through those points one by one. Disabled here means the code path is bypassed or the component is switched off; the third-party SDK classes themselves mostly remain inside the APK, so this is not a claim that every tracker is deleted.
+Аудит WhiteMAX 1.5.3 показал, что заявленное удаление MyTracker в коде отсутствовало: вызов инициализации был на месте и зависел только от серверного флага. SelfMax проходит по этим точкам по одной. «Отключено» здесь означает, что путь кода обойдён или компонент выключен; сами классы сторонних SDK в основном остаются внутри APK, поэтому это не утверждение, что каждый трекер удалён.
 
-- MyTracker: initialization is bypassed in `smali/o6.smali` with an unconditional jump over the whole block, so `initTracker`, `setCustomUserId` with the account id, and `getInstanceId` are unreachable whatever the server flag `mytracker-enabled` says.
-- AppTracer: `TracerCrashReportLite.reportException`, the single point that sent non-fatal crash and performance reports to sdk-api.apptracer.ru, returns immediately. Object construction and callers are untouched.
-- RuStore: the `SendMetricsEventJobService` component that sent metrics to stats-dg.rustore.ru is removed from the manifest. The RuStore push service stays.
-- VK Push: `VkpnsDeviceIdContentProvider` is set to `enabled=false, exported=false` and the `com.vk.push.GET_DEVICE_ID` intent is removed from `<queries>`, so other VK apps cannot read this device id and SelfMax does not read theirs. Push services stay.
-- Advertising ids: the Google Advertising ID and Huawei OAID read points are neutralized through the original app's own "identifier unavailable" paths, so callers get null, the same as when reading the id fails.
-- OneLog: both upload services (`ru.ok.android.onelog.UploadService` and `ru.ok.android.externcalls.analytics.internal.upload.UploadService`) are `enabled=false` in the manifest. Logs are still collected locally; the upload jobs never run.
+- MyTracker: инициализация обойдена в `smali/o6.smali` безусловным переходом через весь блок, поэтому `initTracker`, `setCustomUserId` с id аккаунта и `getInstanceId` недостижимы, что бы ни говорил серверный флаг `mytracker-enabled`.
+- AppTracer: `TracerCrashReportLite.reportException`, единственная точка, отправлявшая отчёты о некритичных сбоях и производительности на sdk-api.apptracer.ru, сразу возвращает управление. Создание объектов и вызывающие места не тронуты.
+- RuStore: компонент `SendMetricsEventJobService`, отправлявший метрики на stats-dg.rustore.ru, удалён из манифеста. Push-сервис RuStore остаётся.
+- VK Push: для `VkpnsDeviceIdContentProvider` выставлено `enabled=false, exported=false`, а интент `com.vk.push.GET_DEVICE_ID` удалён из `<queries>`, поэтому другие приложения VK не могут прочитать этот device id, а SelfMax не читает их. Push-сервисы остаются.
+- Рекламные идентификаторы: точки чтения Google Advertising ID и Huawei OAID нейтрализованы через собственные пути исходного приложения «идентификатор недоступен», поэтому вызывающие получают null, как и при неудачном чтении id.
+- OneLog: оба сервиса загрузки (`ru.ok.android.onelog.UploadService` и `ru.ok.android.externcalls.analytics.internal.upload.UploadService`) выключены в манифесте (`enabled=false`). Логи по-прежнему собираются локально; задания загрузки никогда не запускаются.
 
-## Chat encryption
+## Шифрование чатов
 
-Encryption is per chat and local: messages are encrypted on the device, the MAX server only sees ciphertext, and only clients that entered the same phrase in that chat can read them. There is no settings screen yet. You turn it on with a command typed as a message in the chat itself; the app intercepts the command locally, so it is never sent to the other side or the server.
+Шифрование работает для каждого чата отдельно и локально: сообщения шифруются на устройстве, сервер MAX видит только шифротекст, а прочитать их могут только клиенты, в которых в этом чате введена та же фраза. Экрана настроек пока нет. Включается оно командой, набранной как сообщение в самом чате; приложение перехватывает команду локально, поэтому она никогда не уходит собеседнику или на сервер.
 
-To turn it on together:
+Чтобы включить вместе:
 
-1. Both people install SelfMax and open the chat.
-2. Each of them sends `/smx <shared phrase>` in that chat, for example `/smx blue bird 42`. The phrase must match exactly, character for character.
-3. The app shows a toast: "SelfMax: encryption ON for this chat". The command itself does not reach the other side.
-4. From then on, new messages in that chat leave encrypted and decrypt only on devices holding the same phrase.
+1. Оба человека устанавливают SelfMax и открывают чат.
+2. Каждый отправляет в этом чате `/smx <общая фраза>`, например `/smx синяя птица 42`. Фраза должна совпадать точно, символ в символ.
+3. Приложение показывает тост: "SelfMax: encryption ON for this chat". Сама команда до собеседника не доходит.
+4. С этого момента новые сообщения в этом чате уходят зашифрованными и расшифровываются только на устройствах с той же фразой.
 
-The other commands, also sent as a plain message in the chat:
+Остальные команды, тоже отправляются обычным сообщением в чате:
 
-- `/smx SMX1.<...>` turns encryption on from a pairing string instead of a phrase. The string is `SMX1.` plus the phrase in base64url, so it can travel over any channel.
-- `/smx status` shows a toast with the encryption state of this chat.
-- `/smx off` turns encryption off in this chat and deletes the stored key.
+- `/smx SMX1.<...>` включает шифрование по строке сопряжения вместо фразы. Строка: это `SMX1.` плюс фраза в base64url, поэтому её можно передать по любому каналу.
+- `/smx status` показывает тост с состоянием шифрования этого чата.
+- `/smx off` выключает шифрование в этом чате и удаляет сохранённый ключ.
 
-A message counts as a command only when the whole message is the command: "send me /smx off" is an ordinary message. The words `off` and `status` are reserved and cannot be a one-word phrase.
+Сообщение считается командой, только когда всё сообщение и есть команда: «пришли мне /smx off» это обычное сообщение. Слова `off` и `status` зарезервированы и не могут быть фразой из одного слова.
 
-Under the hood, in `selfmax-crypto/`: the key comes from PBKDF2-HMAC-SHA256 with 210,000 iterations and a salt bound to the chat id, so one phrase gives a different key in every chat. Messages use AES-256-GCM with a random 12-byte nonce, and the ciphertext is encoded as text so it travels as an ordinary message. Sending fails closed: if encryption fails or the encoded text would exceed 2,000 characters, nothing is sent instead of falling back to plaintext.
+Внутри, в `selfmax-crypto/`: ключ получается через PBKDF2-HMAC-SHA256 с 210 000 итераций и солью, привязанной к id чата, поэтому одна фраза даёт разный ключ в каждом чате. Сообщения используют AES-256-GCM со случайным nonce в 12 байт, а шифротекст кодируется текстом, поэтому едет как обычное сообщение. Отправка устроена по принципу fail closed: если шифрование не удалось или закодированный текст превысил бы 2 000 символов, не отправляется ничего, вместо отката к открытому тексту.
 
-Limits worth knowing: editing an already sent message is not covered by encryption, and the chat list preview and push notifications show ciphertext, because decryption happens on the device after the message loads.
+Ограничения, о которых стоит знать: редактирование уже отправленного сообщения шифрованием не покрыто, а превью в списке чатов и push-уведомления показывают шифротекст, потому что расшифровка происходит на устройстве после загрузки сообщения.
 
-## What still leaves the device
+## Что по-прежнему уходит с устройства
 
-- Part of the one.me / OneLog statistics travels over the main MAX protocol to MAX servers (max.ru, api2.ok.ru, and others). It is not a separate SDK and cannot be cut with smali edits without breaking the protocol itself. Only the separate OneLog upload services are off.
-- Firebase Installations stays on purpose: FCM push needs the Firebase Installation ID when registering the push token. Firebase Analytics, Crashlytics, and RemoteConfig are not in the build.
-- AppTracer's local collectors (minidump, disk and heap workers) still run locally. Only the report upload is cut.
-- App permissions are not trimmed. Contacts, location, and the rest stay, because messenger and call features use them.
-- The user agreement link inside the app still points to whitemaxmod.com, inherited from WhiteMAX.
+- Часть статистики one.me / OneLog идёт по основному протоколу MAX на серверы MAX (max.ru, api2.ok.ru и другие). Это не отдельный SDK, и вырезать её правками smali, не сломав сам протокол, нельзя. Отключены только отдельные сервисы загрузки OneLog.
+- Firebase Installations оставлен намеренно: FCM push нужен Firebase Installation ID при регистрации push-токена. Firebase Analytics, Crashlytics и RemoteConfig в сборке нет.
+- Локальные сборщики AppTracer (minidump, обработчики диска и кучи) по-прежнему работают локально. Вырезана только загрузка отчётов.
+- Разрешения приложения не урезаны. Контакты, геолокация и остальное на месте, потому что их используют функции мессенджера и звонков.
+- Ссылка на пользовательское соглашение внутри приложения по-прежнему ведёт на whitemaxmod.com, унаследована от WhiteMAX.
 
-## Building from source
+## Сборка из исходников
 
-The repository holds the decompiled app, not MAX source code, which is not public. The layout:
+В репозитории лежит декомпилированное приложение, а не исходный код MAX, который не публичен. Структура:
 
-- `26.34.1-1.5.3/` is the current base: manifest, resources, and the smali trees that get packed into the APK.
-- `selfmax-crypto/` is the Java source of the chat encryption, with JVM tests. CI compiles it and converts it to a fourth smali tree before packing.
-- `selfmax-core/` is the Rust core described below.
-- `.github/workflows/build-apk.yml` is the full build recipe and the source of truth for it.
+- `26.34.1-1.5.3/` это текущая база: манифест, ресурсы и деревья smali, которые упаковываются в APK.
+- `selfmax-crypto/` это исходный код шифрования чатов на Java, с тестами для JVM. CI компилирует его и преобразует в четвёртое дерево smali перед упаковкой.
+- `selfmax-core/` это ядро на Rust, описанное ниже.
+- `.github/workflows/build-apk.yml` это полный рецепт сборки и источник истины для неё.
 
-CI builds the APK on every push to `main` and publishes a release on version tags. To build locally, follow that workflow: it sets up Java 17 and apktool 2.10.0, compiles `selfmax-crypto/`, then packs with `apktool b 26.34.1-1.5.3`, zipaligns, and signs with apksigner. A locally signed build will not install over the release build unless it carries the same signature.
+CI собирает APK при каждом push в `main` и публикует релиз по тегам версий. Чтобы собрать локально, следуйте этому workflow: он ставит Java 17 и apktool 2.10.0, компилирует `selfmax-crypto/`, затем упаковывает через `apktool b 26.34.1-1.5.3`, выравнивает zipalign и подписывает apksigner. Локально подписанная сборка не встанет поверх релизной, если у неё не та же подпись.
 
-## Rust core
+## Ядро на Rust
 
-`selfmax-core/` holds the same chat encryption protocol in Rust (PBKDF2, AES-256-GCM, wire encoding, `SMX1.` pairing), with a JNI bridge and a Java wrapper, `one.me.selfmax.Core`. The Build Core workflow compiles it to `libselfmax_core.so` for arm64-v8a and runs its tests. The library is not inside the APK yet; the app still uses the Java implementation from `selfmax-crypto/`. Details are in [selfmax-core/README.md](selfmax-core/README.md).
+В `selfmax-core/` лежит тот же протокол шифрования чатов на Rust (PBKDF2, AES-256-GCM, кодирование в текст, сопряжение `SMX1.`), с мостом JNI и обёрткой на Java, `one.me.selfmax.Core`. Workflow Build Core компилирует его в `libselfmax_core.so` для arm64-v8a и запускает его тесты. Библиотеки внутри APK пока нет; приложение по-прежнему использует реализацию на Java из `selfmax-crypto/`. Подробности в [selfmax-core/README.md](selfmax-core/README.md).
 
-## Versioning and releases
+## Версии и релизы
 
-SelfMax has one version everywhere, semver `MAJOR.MINOR.PATCH`, currently 1.1.0. MAJOR grows on a new MAX base or a breaking change, MINOR on a batch of features, PATCH on every release. The version lives in four places that must agree, and CI fails a tag build when they do not:
+У SelfMax одна версия везде, semver `MAJOR.MINOR.PATCH`, сейчас 1.1.1. MAJOR растёт на новой базе MAX или ломающем изменении, MINOR на пачке функций, PATCH на каждом релизе. Версия живёт в четырёх местах, которые должны совпадать, и CI проваливает сборку по тегу, когда они не совпадают:
 
-- `VERSION` in the repository root: `1.1.0`
-- `versionName` in `26.34.1-1.5.3/apktool.yml`: `1.1.0`, with `versionCode` `2001000`, which is `1000000 + MAJOR * 1000000 + MINOR * 1000 + PATCH`
-- `CURRENT_BUILD` in `26.34.1-1.5.3/smali/selfmax/Updater.smali`: `1001000`, the same number without the leading million
-- the GitHub release tag `v1.1.0` and the file `SelfMax-1.1.0.apk`, whose name CI takes from the tag
+- `VERSION` в корне репозитория: `1.1.1`
+- `versionName` в `26.34.1-1.5.3/apktool.yml`: `1.1.1`, с `versionCode` `2001001`, который равен `1000000 + MAJOR * 1000000 + MINOR * 1000 + PATCH`
+- `CURRENT_BUILD` в `26.34.1-1.5.3/smali/selfmax/Updater.smali`: `1001001`, то же число без ведущего миллиона
+- тег релиза на GitHub `v1.1.1` и файл `SelfMax-1.1.1.apk`, имя которого CI берёт из тега
 
-To ship an update: bump the version in all four places, commit, and push a `v<version>` tag. CI builds the APK and publishes the release, and the in-app updater picks it up from there. Builds up to 1.0.5 used `selfmax-<number>` tags; anyone still on build 4 or older needs one manual APK install from a release, after which the updater works again.
+Чтобы выпустить обновление: поднимите версию во всех четырёх местах, закоммитьте и отправьте тег `v<version>`. CI соберёт APK и опубликует релиз, а встроенный механизм обновления подхватит его оттуда. Сборки до 1.0.5 использовали теги `selfmax-<number>`; тем, кто всё ещё на сборке 4 или старше, нужна одна ручная установка APK из релиза, после чего обновления снова заработают.
 
-## Contributing
+## Участие
 
-Issues and pull requests are welcome. For a bug report, name the SelfMax version from the app and the MAX base it sits on; for encryption problems, say whether `/smx status` shows the chat as encrypted on both devices, and never paste your phrase or a pairing string into an issue.
+Issues и pull request приветствуются. В отчёте о баге назовите версию SelfMax из приложения и базу MAX, на которой она стоит; при проблемах с шифрованием скажите, показывает ли `/smx status` чат как зашифрованный на обоих устройствах, и никогда не вставляйте свою фразу или строку сопряжения в issue.
 
-## Donations
+## Донаты
 
-If you find this project useful, you can support its development:
+Если проект вам полезен, вы можете поддержать его разработку:
 
 - Solana: `CyAcEFouumgnAqm4Z24frQVgwuRDapLK3FnMtVPRLYKN`
 - Ethereum: `0x064532f115223298bd34551cea3b5563c101a115`
 - Bitcoin (SegWit): `bc1ql8k70eavvyllcxafxq6jvsgf47zepzl7d3qegu`
 - Bitcoin (Taproot): `bc1pdqzfvxfwwrsn63c96dqzcxsekmufe52hrwgskwxmm64uep7mphuqmafdel`
 
-## Disclaimer and license
+## Отказ от ответственности и лицензия
 
-SelfMax is an unofficial, non-commercial modification. It claims no rights to the MAX messenger, and ООО "Коммуникационная Платформа" has no connection to this project. The license terms that ship with the repository are in [LICENSE.md](LICENSE.md).
+SelfMax: неофициальная некоммерческая модификация. Она не претендует на права на мессенджер MAX, а ООО «Коммуникационная Платформа» не имеет отношения к этому проекту. Условия лицензии, поставляемые с репозиторием, лежат в [LICENSE.md](LICENSE.md).
