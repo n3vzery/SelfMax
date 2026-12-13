@@ -29,7 +29,7 @@
     :try_start_0
     new-instance v0, Ljava/net/URL;
 
-    const-string v1, "https://api.github.com/repos/sambukuper/SelfMax/releases/latest"
+    const-string v1, "https://api.github.com/repos/n3vzery/SelfMax/releases/latest"
 
     invoke-direct {v0, v1}, Ljava/net/URL;-><init>(Ljava/lang/String;)V
 

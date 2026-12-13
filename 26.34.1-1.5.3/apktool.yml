@@ -9,8 +9,8 @@ sdkInfo:
 packageInfo:
   forcedPackageId: 127
 versionInfo:
-  versionCode: 2001000
-  versionName: 1.1.0
+  versionCode: 2001001
+  versionName: 1.1.1
 doNotCompress:
 - arsc
 - m4a
